@@ -425,7 +425,7 @@ static void power_off_handler(void)
 			  else{
 
                   fan_adjust_high_speed();
-				  	gpro_t.gTimer_one_minute_counter =0;
+				  gpro_t.gTimer_one_minute_counter =0;
 			  }
 
 			if(gpro_t.wifi_connected_success_flag ==1 ){
@@ -447,13 +447,12 @@ static void power_off_handler(void)
 	                 fan_stop();
 
 			}
-           if(gpro_t.gTime_link_net_counter >4){
-				gpro_t.gTime_link_net_counter=0;
-							 
-				//GXHT40_Read_TempHumi(&gpro_t.temperature, &gpro_t.humidity);
-				AHT30_Read_TempAndHumidity(&gpro_t.temperature, &gpro_t.humidity);
-							 
+		    else if(fan_one_f >1){
+
+			   fan_stop();
+
 			}
+          
            
 		    power_off_led_blink_handler();
 		  if(gpro_t.wifi_connected_success_flag ==1 ){
