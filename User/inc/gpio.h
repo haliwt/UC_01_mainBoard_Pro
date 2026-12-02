@@ -2,6 +2,8 @@
 #define __GPIO_H
 #include "main.h"
 
+#define  OLDER_PCB     1
+
 
 /* Private defines -----------------------------------------------------------*/
 
@@ -14,18 +16,41 @@
 #define LL_LED_WATER_B_Pin LL_GPIO_PIN_15
 
 
+//NEW PCB AND OLDER PCB AMBINET GPIO
 
 
-#define LED_AMBIENT_GPIO_Port 					GPIOB
-#define LL_LED_AMBIENT_Pin 						LL_GPIO_PIN_11
 
-#if 0
+
+#if OLDER_PCB
+
 #define LED_R_1_GPIO_Port 					GPIOA
 #define LL_LED_R_1_Pin 						LL_GPIO_PIN_11
 
 #define LED_G_2_GPIO_Port 					GPIOA
 #define LL_LED_G_2_Pin 						LL_GPIO_PIN_12
+
+#define LED_B_3_GPIO_Port                   GPIOA
+#define LL_LED_B_3_Pin                      LL_GPIO_PIN_8
+
+
+#define COOLER_CTL_GPIO_Port 				GPIOB
+#define LL_COOLER_CTL_Pin 					LL_GPIO_PIN_11
+
+
+#else 
+
+
+#define LED_AMBIENT_GPIO_Port                   GPIOB
+#define LL_LED_AMBIENT_Pin 						LL_GPIO_PIN_11
+
+#define COOLER_CTL_GPIO_Port 					GPIOA  //WT.EDIT 2026-10-30
+#define LL_COOLER_CTL_Pin 						LL_GPIO_PIN_8
+
+
+
 #endif 
+
+//
 #define LED_WATER_RB_GPIO_Port GPIOB
 #define LL_LED_WATER_RB_Pin LL_GPIO_PIN_12
 
@@ -86,11 +111,9 @@
 #define LL_PLASMA_Pin LL_GPIO_PIN_0
 
 
-//#define COOLER_CTL_GPIO_Port GPIOB
-//#define LL_COOLER_CTL_Pin LL_GPIO_PIN_11
 
-#define COOLER_CTL_GPIO_Port 			GPIOA  //WT.EDIT 2026-10-30
-#define LL_COOLER_CTL_Pin 				LL_GPIO_PIN_8
+
+
 
 //#define COOLER_CTL_GPIO_Port GPIOB
 //#define LL_COOLER_CTL_Pin LL_GPIO_PIN_11

@@ -361,6 +361,10 @@ void ntc_temperature_compare_handler(void)
    if(gpro_t.ntc_temperature_value > 90 || gpro_t.water_pos_warning_flag ==1 ||  gpro_t.fan_warning_f ==1){
  
          TEC_CTRL_OFF();
+		 if(gpro_t.ntc_temperature_value > 90){
+
+            beep_high_temperature_sound();
+		 }
 
    }
    else if(works_interval_f == 0 && gpro_t.water_pos_warning_flag ==0 &&  gpro_t.fan_warning_f ==0){

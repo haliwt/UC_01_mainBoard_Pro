@@ -63,7 +63,7 @@ void Water_System_Process(void)
   
    static uint8_t beep_sound_counter,confirm_counter,first_times;
 
-   static uint8_t dc_power;
+   static uint8_t dc_power;//the_first_water_pos;
 
    if(dc_power < 2){
        dc_power ++ ;
@@ -111,12 +111,12 @@ void Water_System_Process(void)
 			    LED_warning_gpio_input();//LED_WATER_WARNING_OFF();//LED_WATER_INDICATOR_4();
 				
 			}
-			else{
+			//else{
 
-			   LED_WATER_LEVEL_LOW_ON();//LED_WATER_LEVEL_1();
+			   //LED_WATER_LEVEL_LOW_ON();//LED_WATER_LEVEL_1();
 
 
-			}
+			//}
 
 		}
 
