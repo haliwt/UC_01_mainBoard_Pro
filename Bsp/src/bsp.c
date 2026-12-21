@@ -24,7 +24,7 @@ main_ref gpro_t;
 **************************************************************************************/
  void bsp_init(void)
  {
-  gpro_t.g_power_flag=0;
+  gpro_t.g_power_flag= false;
   //GXHT40_Init();
   TIM17_Delay_Init();
    AHT30_GPIO_Init();

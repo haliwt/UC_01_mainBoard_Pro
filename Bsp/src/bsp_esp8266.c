@@ -40,7 +40,7 @@ void wifi_auto_detected_link_state(void)
            gpro_t.wifi_linking_tencent_f =0;//wifi_t.linking_tencent_cloud_doing = 0;
            gpro_t.gTime_link_net_counter =0;
         
-          if(gpro_t.g_power_flag==1){
+          if(gpro_t.g_power_flag== true){
 		  	 MqttData_Publish_SetOpen(0);
 			 tx_thread_sleep(20);//wait_timeout = tx_time_get()+30;
 		     MqttData_Publish_Update_Data();//MqttData_Publish_PowerOn_Ref();
@@ -74,14 +74,14 @@ void wifi_auto_detected_link_state(void)
       if(gpro_t.wifi_connected_success_flag==0){
           if(gpro_t.g_power_flag== 1){
 		  	SendData_Set_Command(0x1F,0);//SendWifiData_To_Data(0x1F,0x0); //WT.EDIT 2025.04.02 0x1F: wifi link net is succes 
-            tx_thread_sleep(10);//wait_timeout = tx_time_get()+10; // tx_thread_sleep(10);//delay_ms(100);
+            tx_thread_sleep(2);//wait_timeout = tx_time_get()+10; // tx_thread_sleep(10);//delay_ms(100);
           	}
 
 	  }
 	  else{
 	      if(gpro_t.g_power_flag== 1){
 		  	SendData_Set_Command(0x1F,1);//SendWifiData_To_Data(0x1F,0x0); //WT.EDIT 2025.04.02 0x1F: wifi link net is succes 
-		    tx_thread_sleep(10);//wait_timeout = tx_time_get()+10;//tx_thread_sleep(10);// delay_ms(100);
+		    tx_thread_sleep(2);//wait_timeout = tx_time_get()+10;//tx_thread_sleep(10);// delay_ms(100);
 	      	}
 
 

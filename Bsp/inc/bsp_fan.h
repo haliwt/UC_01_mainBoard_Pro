@@ -15,7 +15,7 @@
 #endif 
 
 
-extern uint8_t fan_adn_error_counter;
+extern uint8_t fan_adc_error_counter;
 
 
 void fan_stop(void);

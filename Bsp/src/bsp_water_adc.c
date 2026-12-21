@@ -91,7 +91,7 @@ void Water_System_Process(void)
 		    LED_WATER_LEVEL_MIDDLE_OFF();//LED_WATER_INDICATOR_2();
 		    LED_WATER_LEVEL_HIGH_OFF();//LED_WATER_INDICATOR_3();
 			LED_warning_gpio_input();//LED_WATER_WARNING_OFF();//LED_WATER_INDICATOR_4();
-			gpro_t.water_pos_warning_flag= 0;
+			gpro_t.water_pos_warning_flag= false;
 			ntc_temperature_compare_handler();
 
 		}
@@ -102,7 +102,7 @@ void Water_System_Process(void)
 			 	
 	            //no water 
 	            water_pos_step =0;
-	            gpro_t.water_pos_warning_flag= 0;
+	            gpro_t.water_pos_warning_flag=  false;
 			    ntc_temperature_compare_handler();
 				
 				LED_WATER_LEVEL_LOW_OFF();
@@ -136,7 +136,7 @@ void Water_System_Process(void)
 			    //
 			    LED_WATER_LEVEL_HIGH_OFF();//LED_WATER_INDICATOR_3();
 				LED_warning_gpio_input();//LED_WATER_WARNING_OFF();//LED_WATER_INDICATOR_4();
-				gpro_t.water_pos_warning_flag= 0;
+				gpro_t.water_pos_warning_flag= false ;
 				ntc_temperature_compare_handler();
 	       	}
 		    else{
@@ -169,8 +169,7 @@ void Water_System_Process(void)
 	   confirm_warning_f=0;
 	   warning_counter=0;
        gpro_t.water_level_high_value  = adc_water_level_high();
-	  // gpro_t.water_level_middle_value  = adc_water_level_middle();
-	  // gpro_t.water_level_low_value  = adc_water_level_low();
+	  
 	   if(gpro_t.water_level_high_value > WATER_TOUCH_THRESHOLD_3){// && gpro_t.water_level_middle_value > WATER_TOUCH_THRESHOLD_2 && gpro_t.water_level_low_value > WATER_TOUCH_THRESHOLD_1){
             
         confirm_counter =0;
@@ -218,7 +217,8 @@ void Water_System_Process(void)
 			 	first_times++;
 			 	beep_water_warning_sound();
 			 }
-		     gpro_t.water_pos_warning_flag= 1;
+		     gpro_t.water_pos_warning_flag= true;
+			       
 					TEC_CTRL_OFF();
 					LED_warning_gpio_output();
 					LED_WATER_WARNING_ON();
@@ -230,7 +230,7 @@ void Water_System_Process(void)
 					
 					if(gpro_t.g_out_display_flag==1){
 			           SendData_Set_Command(0x0C,0X01);//高水位报警
-					    tx_thread_sleep(1);//10ms *2 = 20ms.
+					    tx_thread_sleep(2);//10ms *2 = 20ms.
 			        }
 		    }
 			  
@@ -254,7 +254,7 @@ void Water_System_Process(void)
 				LED_warning_gpio_input();//LED_WATER_WARNING_OFF();//LED_WATER_INDICATOR_4();
 				if(gpro_t.g_out_display_flag==1){
 					SendData_Set_Command(0x0C,0);//高水位报警
-					//tx_thread_sleep(2);//10ms *2 = 20ms.
+					tx_thread_sleep(2);//10ms *2 = 20ms.
 				}
             }
 			
@@ -268,7 +268,7 @@ void Water_System_Process(void)
 
 	 }
 
-	if(gpro_t.water_pos_warning_flag== 1){
+	if(gpro_t.water_pos_warning_flag== true){
 		beep_sound_counter++;
 		
 		TEC_CTRL_OFF();
@@ -282,12 +282,10 @@ void Water_System_Process(void)
 
 		if(gpro_t.g_out_display_flag==1){
            SendData_Set_Command(0x0C,0X01);//高水位报警
-		    //tx_thread_sleep(2);//10ms *2 = 20ms.
+		    tx_thread_sleep(2);//10ms *2 = 20ms.
         }
 		
-	    
-	    
-    }
+	   }
 
 }
 

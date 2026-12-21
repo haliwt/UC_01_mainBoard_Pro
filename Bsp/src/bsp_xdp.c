@@ -96,12 +96,12 @@ uint8_t inputBuf[1];
 
 
 
-static void usart1_protocol_state_machine(uint8_t *pdata);
+//static void usart1_protocol_state_machine(uint8_t *pdata);
 
 volatile uint8_t rx_usart1_data_counter=0;
 
 uint8_t parse_exit_flag,parse_decoder_flag;
-/********************************************************************************
+/****************************************************************************
 	**
 	*Function Name:void usart1_isr_callback_handler(void)
 	*Function :  this is receive data from mainboard.
@@ -109,6 +109,7 @@ uint8_t parse_exit_flag,parse_decoder_flag;
 	*Return Ref:NO
 	*
 *******************************************************************************/
+#if 0
 void usart1_isr_callback_handler(uint8_t data)
 {
    
@@ -179,7 +180,82 @@ void usart1_isr_callback_handler(uint8_t data)
 	 }
 
 }
- 
+#else 
+void usart1_isr_callback_handler(uint8_t data)
+{
+    static uint8_t rx_state = 0;
+    static UartRxFrame_t rx_frame;
+
+    switch (rx_state)
+    {
+        case 0:
+            if (data == FRAME_HEADER) {
+                rx_frame.len = 0;
+                rx_frame.data[rx_frame.len] = data;
+			    rx_state = 1;
+            }
+            break;
+
+        case 1:
+			rx_frame.len++;
+            /* 防止异常干扰导致数组越界 */
+            if (rx_frame.len >= FRAME_MAX_LEN) {
+                rx_state = 0;
+                break;
+            }
+            rx_frame.data[rx_frame.len] = data;
+
+            if (data == FRAME_COPY_NUM && rx_frame.len == 2){ // 对应原 tx_counter_nums == 2
+                rx_state = 3;
+            } else if (data == FRAME_END_BYTE && rx_frame.len > 4){ // 对应原 tx_counter_nums > 4
+                rx_state = 2;
+            }
+            break;
+
+        case 2: // 接收普通帧的最后一个字节（BCC校验码）
+            rx_frame.len ++;
+            if (rx_frame.len < FRAME_MAX_LEN) {
+                rx_frame.data[rx_frame.len] = data; // 存入 BCC
+                rx_frame.is_copy_cmd = 0;
+                /* 中断中必须使用 TX_NO_WAIT，队列满则丢弃当前帧，绝不阻塞 */
+                tx_queue_send(&g_usart1_rx_queue, &rx_frame, TX_NO_WAIT);
+            }
+            rx_state = 0;
+            break;
+
+        case 3: // copy cmd
+            rx_frame.len ++;
+            if (rx_frame.len >= FRAME_MAX_LEN) {
+                rx_state = 0;
+                break;
+            }
+            rx_frame.data[rx_frame.len] = data;
+
+            if (data == FRAME_END_BYTE && rx_frame.len > 4) {
+                rx_state = 4;
+            }
+            break;
+
+        case 4: // 接收 copy cmd 的最后一个字节（BCC校验码）
+            rx_frame.len ++;
+            if (rx_frame.len < FRAME_MAX_LEN) {
+                rx_frame.data[rx_frame.len] = data; // 存入 BCC
+                rx_frame.is_copy_cmd = 1;
+                tx_queue_send(&g_usart1_rx_queue, &rx_frame, TX_NO_WAIT);
+            }
+            rx_state = 0;
+            break;
+
+        default:
+            rx_state = 0;
+            break;
+    }
+}
+#endif 
+
+
+
+#if 0
 /********************************************************************************
 	**
 	*Function Name:void usart1_protocol_state_machine(void)
@@ -188,7 +264,7 @@ void usart1_isr_callback_handler(uint8_t data)
 	*Return Ref:NO
 	*
 *******************************************************************************/
-static void usart1_protocol_state_machine(uint8_t *pdata)
+void usart1_protocol_state_machine(uint8_t *pdata)
 {
 
    static uint8_t ptc_set_wifi = 0xff;
@@ -201,39 +277,16 @@ static void usart1_protocol_state_machine(uint8_t *pdata)
    case 0x01: //power turn on or off
 
         if(pdata[3] == 0x01){ //open
-                
-		        gon_t.on_step=0;
-				if(ANGLE_SENSOR_VALUE() == 0){
-			        beep_key_click();//buzzer_sound_fun();
-	                SendWifiData_Answer_Cmd(0x01,0x01);
-		           /// tx_thread_sleep(2);
-					 gpro_t.g_power_flag  = true;
-			         power_on_led_handler();
-			        // power_on_ctrl_init_handler();
-				     gpro_t.g_out_display_flag= 1;
-				}
-				else{
-					gpro_t.g_out_display_flag= 1;
-				    beep_angle_thresdhold_sound();
-				}
+          gpro_t.g_out_display_flag = true;      
+		  rx_power_on_init_handler();    
 		         
 				
 	    }
         else if(pdata[3] == 0x0){ //close 
+		  gpro_t.g_out_display_flag = true;  
 
-			 beep_key_click();
-			 SendWifiData_Answer_Cmd(0x01,0x0); //power off .
-            // tx_thread_sleep(2); 
-		     gon_t.off_step=0;
-             gpro_t.g_power_flag = false;
-	         power_off_led_handler();
-	         power_off_ctrl_handler();
-
-			  gpro_t.g_out_display_flag= 1;
+		  rx_power_off_init_handler()	
              
-			  SendWifiData_Answer_Cmd(0x01,0x02); //compatible older version 
-	         // tx_thread_sleep(2);
-           
 		}
       
       break;
@@ -245,14 +298,14 @@ static void usart1_protocol_state_machine(uint8_t *pdata)
 
 	     beep_key_click();
 	     SendWifiData_Answer_Cmd(0x02,0x01); //
-          // tx_thread_sleep(2); 
+          tx_thread_sleep(2); 
 		
        }
        else if(pdata[3]== 0){
 	   
 		  beep_key_click();
 	      SendWifiData_Answer_Cmd(0x02,0x0); //
-          //tx_thread_sleep(2); 
+          tx_thread_sleep(2); 
      
        }
     
@@ -265,24 +318,24 @@ static void usart1_protocol_state_machine(uint8_t *pdata)
 			 
 			 beep_key_click();
 			 gpro_t.g_plasma_flag = 1;//plasma_open_f = 1;
-			 ;
-			 if(works_interval_f==0){
-				 PLASMA_CTRL_ON(); 
+			 
+			 if(cycle_timer_t.wr_rest_ten_minutes_flag == false && gpro_t.fan_warning_f == false){{
+				PLASMA_CTRL_ON(); 
    
-			  }
+			 }
 			 SendWifiData_Answer_Cmd(0x03,0x01); //
-			///tx_thread_sleep(2); 
+			tx_thread_sleep(2); 
 			 
 		  }
 		  else if(pdata[3]  == 0x0){
 			 beep_key_click();
 			
-			 gpro_t.g_plasma_flag = 0;
+			 gpro_t.g_plasma_flag = false;
 			 PLASMA_CTRL_OFF();
-			 ;
+			 
 
 			SendWifiData_Answer_Cmd(0x03,0x0); //
-			//tx_thread_sleep(2); 
+			tx_thread_sleep(2); 
 			  
 		  
 		  }
@@ -297,7 +350,7 @@ static void usart1_protocol_state_machine(uint8_t *pdata)
 			 beep_key_click();
 			
    
-			if(works_interval_f==0){
+			if(cycle_timer_t.wr_rest_ten_minutes_flag ==0){
 				
    
 			}
@@ -348,19 +401,46 @@ static void usart1_protocol_state_machine(uint8_t *pdata)
       if(pdata[3]== 0x01 || pdata[3]==0x02){
 	  	 beep_key_click();
          gpro_t.g_ai_flag = 1;
-		 ;
-	     ;
+	     ai_set_status(gpro_t.g_ai_flag);
+		 
+	     
 	  }
 	  else if(pdata[3]== 0){
 	  	  beep_key_click();
           gpro_t.g_ai_flag = 0; 
-		  ;
+	      ai_set_status(gpro_t.g_ai_flag);
+		  
 
 	  }
 
 	break;
 
-	//begin 0x1x command or notice or data	 
+    case 0x0E:  //制冷片--打开或者关闭
+
+	   if(gpro_t.water_pos_warning_flag== false){
+		   if(pdata[3]== 0x01){
+			   beep_key_click();
+			   SendWifiData_Answer_Cmd(0x0E,0x01); //
+	           tx_thread_sleep(2);
+			   gpro_t.tec_control_flag = true;
+			   if(cycle_timer_t.wr_rest_ten_minutes_flag == false && gpro_t.fan_warning_f == false){
+			   	 TEC_CTRL_ON();
+			   }
+			  
+			}
+			else if(pdata[3]== 0){
+				beep_key_click();
+				SendWifiData_Answer_Cmd(0x0E,0); //
+	            tx_thread_sleep(2);
+				gpro_t.tec_control_flag = false ;
+				TEC_CTRL_OFF();
+		
+			}
+	   	}
+	  
+    break;
+
+	
 
 	 case 0x10: //power on or off don't sound .
 	 
@@ -400,17 +480,15 @@ static void usart1_protocol_state_machine(uint8_t *pdata)
 	  if(pdata[3] == 0x02){
 	 
 		
-            gpro_t.g_ai_flag = 0;//AI_led_open_f =0;
+           gpro_t.g_ai_flag = 0;//AI_led_open_f =0;
            if(gpro_t.wifi_connected_success_flag ==1){
 	          MqttData_Publish_AitState(2);
 			   
 	       }
-        
-          
        }
        else if(pdata[3] == 0x01){ //AI mode 
        
-	      gpro_t.g_ai_flag=1;
+	     gpro_t.g_ai_flag=1;
 
          if(gpro_t.wifi_connected_success_flag ==1){
 	         MqttData_Publish_AitState(1);
@@ -487,6 +565,9 @@ static void usart1_protocol_state_machine(uint8_t *pdata)
 	}
 
 }
+#endif 
+
+#if 0
 /**********************************************************************
 	*
 	*Function Name:static void parse_recieve_copy_data_handler(void)
@@ -495,7 +576,7 @@ static void usart1_protocol_state_machine(uint8_t *pdata)
 	*Return Ref:NO
 	*
 **********************************************************************/
-static void parse_recieve_copy_data(uint8_t *pddata)
+void parse_recieve_copy_data(uint8_t *pddata)
 {
 
     switch(pddata[3]){
@@ -509,19 +590,13 @@ static void parse_recieve_copy_data(uint8_t *pddata)
 
 	     if(pddata[4] == 0x01){ //open
 
-		   //gon_t.on_step=0;
-	       //gpro_t.g_power_flag = 1;
-	        gpro_t.g_out_display_flag= 1;
+	        gpro_t.g_out_display_flag= true;
 
 		 }
         else if(pddata[4] == 0x0){ //close 
 
-		   //gon_t.off_step=1;
-           //gpro_t.g_power_flag =0;
-		   gpro_t.g_out_display_flag= 1;
-		   
-			 
-		}
+		   gpro_t.g_out_display_flag= true;
+		 }
 	   
 
 	   break;
@@ -537,13 +612,13 @@ static void parse_recieve_copy_data(uint8_t *pddata)
       
  }
 
-
-
+#endif 
 /**
   * @brief This function handles USART1 global interrupt 
   * @param
   * @retrval 
 **/
+#if 0
 void decoder_handler(void)
 {
    // gpro_t.decoder_success_flag=0;
@@ -552,10 +627,316 @@ void decoder_handler(void)
 		usart1_protocol_state_machine(gl_tMsg.usData);
     }
 }
+#endif 
+/****************************************************************************
+	**
+	*Function Name: 查表法解析数据
+	*Function :  
+	*Input Ref:NO
+	*Return Ref:NO
+	*
+*******************************************************************************/
+/* 1. 定义协议处理函数指针类型 */
+typedef void (*cmd_exec_fn)(const uint8_t *pdata);
+
+/* 2. 路由表项结构体 */
+typedef struct {
+    uint8_t     cmd;       // 命令字 pdata[2]
+    cmd_exec_fn handler;   // 专属业务处理函数
+    bool        auto_beep; // 是否自动触发按键蜂鸣器
+    bool        auto_ack;  // 是否自动回复 SendWifiData_Answer_Cmd(cmd, pdata[3])
+} cmd_route_item_t;
+
+/* 统一带帧间隔的应答辅助函数（后续主板改用队列后可去掉 sleep） */
+static void send_answer_with_delay(uint8_t cmd, uint8_t param)
+{
+    SendWifiData_Answer_Cmd(cmd, param);
+    tx_thread_sleep(2U);
+}
+
+/* ==================== 3. 各指令独立业务处理函数 ==================== */
+
+// 0x01: 开关机
+static void handle_cmd_01_power(const uint8_t *pdata)
+{
+    if (pdata[3] == 0x01U) {
+        gpro_t.g_out_display_flag = true;
+        rx_power_on_init_handler();
+    } else if (pdata[3] == 0x00U) {
+        gpro_t.g_out_display_flag = true;
+        rx_power_off_init_handler(); // 修复了原代码缺少分号的问题
+    }
+}
+
+// 0x02: PTC 开关（仅需蜂鸣+应答，由路由表自动完成，无额外业务可设为 NULL）
+static void handle_cmd_02_ptc(const uint8_t *pdata)
+{
 
 
 
+}
 
+// 0x03: 等离子开关
+static void handle_cmd_03_plasma(const uint8_t *pdata)
+{
+    if (pdata[3] == 0x01U) {
+        gpro_t.g_plasma_flag = 1;
+        if ((cycle_timer_t.wr_rest_ten_minutes_flag == false) && (gpro_t.fan_warning_f == false)) {
+            PLASMA_CTRL_ON(); // 修复了原代码多余的 {{ 括号
+        }
+    } else if (pdata[3] == 0x00U) {
+        gpro_t.g_plasma_flag = false;
+        PLASMA_CTRL_OFF();
+    }
+}
+
+// 0x04: 超声波开关
+static void handle_cmd_04_ultrasonic(const uint8_t *pdata)
+{
+    if (pdata[3] == 0x01U) {
+        if (cycle_timer_t.wr_rest_ten_minutes_flag == 0) {
+            // 预留开启逻辑
+        }
+    }
+	else{
+
+
+	}
+}
+
+// 0x05: Wi-Fi 配网指令（仅 pdata[3] == 0x01 时响应，保持原逻辑独立处理）
+static void handle_cmd_05_link_wifi(const uint8_t *pdata)
+{
+    if (pdata[3] == 0x01U) {
+        beep_key_click();
+        gpro_t.wifi_connected_success_flag = 0;
+        gpro_t.link_net_flag               = 1;
+        send_answer_with_delay(0x05U, 0x01U);
+    }
+}
+
+// 0x06: 仅蜂鸣器提示
+static void handle_cmd_06_buzzer(const uint8_t *pdata)
+{
+    if (pdata[3] == 0x01U) {
+        beep_key_click();
+    }
+}
+
+// 0x07: AI 模式开关（带蜂鸣）
+static void handle_cmd_07_ai_ctrl(const uint8_t *pdata)
+{
+    if ((pdata[3] == 0x01U) || (pdata[3] == 0x02U)) {
+        beep_key_click();
+        gpro_t.g_ai_flag = 1;
+        ai_set_status(gpro_t.g_ai_flag);
+    } else if (pdata[3] == 0x00U) {
+        beep_key_click();
+        gpro_t.g_ai_flag = 0;
+        ai_set_status(gpro_t.g_ai_flag);
+    }
+}
+
+// 0x0E: 制冷片 TEC 开关（受水位报警限制，因此内部自行控制蜂鸣与应答）
+static void handle_cmd_0e_tec(const uint8_t *pdata)
+{
+    if (gpro_t.water_pos_warning_flag == false) {
+        if (pdata[3] == 0x01U) {
+            beep_key_click();
+            send_answer_with_delay(0x0EU, 0x01U);
+            gpro_t.tec_control_flag = true;
+            if ((cycle_timer_t.wr_rest_ten_minutes_flag == false) && (gpro_t.fan_warning_f == false)) {
+                TEC_CTRL_ON();
+            }
+        } else if (pdata[3] == 0x00U) {
+            beep_key_click();
+            send_answer_with_delay(0x0EU, 0x00U);
+            gpro_t.tec_control_flag = false;
+            TEC_CTRL_OFF();
+        }
+    }
+}
+
+// 0x11: 外接显示板通知
+static void handle_cmd_11_ext_disp(const uint8_t *pdata)
+{
+    gpro_t.g_out_display_flag = pdata[3];
+}
+
+// 0x16: 蜂鸣并固定应答 0x01
+static void handle_cmd_16_buzzer_ack(const uint8_t *pdata)
+{
+    (void)pdata;
+    beep_key_click();
+    send_answer_with_delay(0x16U, 0x01U);
+}
+
+// 0x1E: 风速调节
+static void handle_cmd_1e_fan_speed(const uint8_t *pdata)
+{
+    if (pdata[4] == 1U) {
+        beep_key_click();
+        gpro_t.g_fan_speed = pdata[5];
+    }
+}
+
+// 0x17 & 0x27: AI 状态同步（无蜂鸣，同步 MQTT）
+static void handle_cmd_ai_notice(const uint8_t *pdata)
+{
+    if (pdata[3] == 0x02U) {
+        gpro_t.g_ai_flag = 0;
+        if (gpro_t.wifi_connected_success_flag == 1) {
+            MqttData_Publish_AitState(2);
+        }
+    } else if (pdata[3] == 0x01U) {
+        gpro_t.g_ai_flag = 1;
+        if (gpro_t.wifi_connected_success_flag == 1) {
+            MqttData_Publish_AitState(1);
+        }
+    }
+}
+
+// 0x6C: 同步本地时间
+static void handle_cmd_6c_sync_time(const uint8_t *pdata)
+{
+    if (pdata[4] == 0x03U) {
+        if ((pdata[5] < 24U) && (pdata[6] < 61U) && (pdata[7] < 61U)) {
+            // gpro_t.disp_works_hours      = pdata[5];
+            // gpro_t.disp_works_minutes    = pdata[6];
+            // gpro_t.gTimer_works_time_seconds = pdata[7];
+        }
+    }
+}
+
+// 0xF0: 软件版本读取
+static void handle_cmd_f0_version(const uint8_t *pdata)
+{
+    soft_version = pdata[3];
+#if DEBUG_ENABLE
+    printf("soft_version = %d \r\n", soft_version);
+#endif
+}
+
+// 0xFF: 转发拷贝数据解析
+//static void handle_cmd_ff_copy_data(const uint8_t *pdata)
+//{
+  //  parse_recieve_copy_data((uint8_t *)pdata);
+//}
+
+/* ==================== 4. 紧凑指令路由表（存入 Flash） ==================== */
+static const cmd_route_item_t k_protocol_routes[] = {
+    /* cmd,   handler,                  auto_beep, auto_ack */
+    { 0x01U, handle_cmd_01_power,       false,     false }, // 开关机
+    { 0x02U, NULL,                      true,      true  }, // PTC 开关（仅蜂鸣+回传）
+    { 0x03U, handle_cmd_03_plasma,      true,      true  }, // 等离子开关
+    { 0x04U, handle_cmd_04_ultrasonic,  true,      true  }, // 超声波开关
+    { 0x05U, handle_cmd_05_link_wifi,   false,     false }, // Wi-Fi 配网
+    { 0x06U, handle_cmd_06_buzzer,      false,     false }, // 蜂鸣器指令
+    { 0x07U, handle_cmd_07_ai_ctrl,     false,     false }, // AI 模式控制
+    { 0x0EU, handle_cmd_0e_tec,         false,     false }, // 制冷片 TEC 控制
+    { 0x11U, handle_cmd_11_ext_disp,    false,     false }, // 外接显示板通知
+    { 0x16U, handle_cmd_16_buzzer_ack,  false,     false }, // 蜂鸣+固定应答0x01
+    { 0x17U, handle_cmd_ai_notice,      false,     false }, // AI 通知（复用同一函数）
+    { 0x1EU, handle_cmd_1e_fan_speed,   false,     false }, // 风扇速度
+    { 0x27U, handle_cmd_ai_notice,      false,     false }, // AI 无声指令（复用同一函数）
+    { 0x6CU, handle_cmd_6c_sync_time,   false,     false }, // 同步时间
+    { 0xF0U, handle_cmd_f0_version,     false,     false }, // 软件版本
+
+    /* 预留空指令(0x00, 0x10, 0x19, 0x1C, 0x22, 0x2A)未触发任何动作，无需占表，需要时直接加一行即可 */
+};
+
+/* ==================== 5. 协议分发主入口 ==================== */
+void usart1_protocol_state_machine(uint8_t *pdata)
+{
+    if (pdata == NULL) {
+        return;
+    }
+
+    const uint8_t cmd       = pdata[2];
+    const uint8_t table_len = (uint8_t)(sizeof(k_protocol_routes) / sizeof(k_protocol_routes[0]));
+
+    for (uint8_t i = 0U; i < table_len; i++) {
+        if (k_protocol_routes[i].cmd == cmd) {
+            // 1. 统一自动蜂鸣（仅当参数为 0x00 或 0x01 合法开关值时触发，防止非法参数误响）
+            if (k_protocol_routes[i].auto_beep && (pdata[3] <= 0x01U)) {
+                beep_key_click();
+            }
+
+            // 2. 执行专属业务处理函数
+            if (k_protocol_routes[i].handler != NULL) {
+                k_protocol_routes[i].handler(pdata);
+            }
+
+            // 3. 统一自动回传 ACK 应答
+            if (k_protocol_routes[i].auto_ack && (pdata[3] <= 0x01U)) {
+                send_answer_with_delay(cmd, pdata[3]);
+            }
+            return;
+        }
+    }
+}
+
+/****************************************************************************
+	**
+	*Function Name: 查表法解析数据 应答信号
+	*Function :  
+	*Input Ref:NO
+	*Return Ref:NO
+	*
+******************************************************************************/
+
+typedef void (*copy_cmd_handler_t)(const uint8_t *pddata);
+
+typedef struct {
+    uint8_t            cmd;
+    copy_cmd_handler_t handler;
+} copy_cmd_route_t;
+
+//0x01 : 应答开机信号
+static void handle_copy_cmd_01(const uint8_t *pddata)
+{
+    if (pddata[4] == 0x01U) {
+        gpro_t.g_out_display_flag = true;
+    } else if (pddata[4] == 0x00U) {
+        /* 原代码这里在 pddata[4] == 0x00 时也写了 true，若需关机请改回 false */
+        gpro_t.g_out_display_flag = true;
+    }
+}
+
+//0x11: 外接显示板-通知
+static void handle_copy_cmd_11(const uint8_t *pddata)
+{
+    if (pddata[4] == 0x01U) {
+        gpro_t.g_out_display_flag = true;
+    }
+}
+
+//声明一个 copy_cmd_route_t 类型数组s_copy_cmd_routes[]
+static const copy_cmd_route_t s_copy_cmd_routes[] = {
+    { 0x01U, handle_copy_cmd_01 },
+    { 0x11U, handle_copy_cmd_11 },
+    /* 0x00 原为空分支，暂不入表；后续需要时再补 handler */
+};
+
+void parse_recieve_copy_data(uint8_t *pddata)
+{
+    uint8_t cmd,i;
+	
+
+    if (pddata == NULL) {
+        return;
+    }
+
+    cmd = pddata[3];
+    for (i = 0; i < (sizeof(s_copy_cmd_routes) / sizeof(s_copy_cmd_routes[0])); i++) {
+        if (s_copy_cmd_routes[i].cmd == cmd) {
+            if (s_copy_cmd_routes[i].handler != NULL) {
+                s_copy_cmd_routes[i].handler(pddata);
+            }
+            return;
+        }
+    }
+}
 
 
 

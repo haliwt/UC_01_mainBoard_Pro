@@ -30,11 +30,14 @@ static TX_THREAD s_key_thread;
 static TX_THREAD s_ui_thread; //thread_ui
 static TX_THREAD s_key_event_thread; //s-> static 
 /* 定义信号量 */
-TX_SEMAPHORE wifi_semaphore;
+//TX_SEMAPHORE wifi_semaphore;
 
 TX_EVENT_FLAGS_GROUP key_event;
 
-TX_TIMER buzzer_timer; // 定时器控制块，仅占用几十字节内存
+//TX_TIMER buzzer_timer; // 定时器控制块，仅占用几十字节内存
+TX_QUEUE g_usart1_rx_queue;
+static ULONG g_usart1_queue_mem[QUEUE_DEPTH * TX_4_ULONG];
+
 
 
 //TX_TIMER beep_timer;
@@ -99,7 +102,12 @@ void tx_application_define(void *first_unused_memory)
 
 
     /* 创建信号量 */
-       tx_semaphore_create(&wifi_semaphore, "WifiSemaphore", 0);
+       //tx_semaphore_create(&wifi_semaphore, "WifiSemaphore", 0);
+        tx_queue_create(&g_usart1_rx_queue, 		 // 队列控制块指针
+						"USART1 RX Queue",		   // 队列名称（调试可见）
+						TX_4_ULONG,				   // 单条消息大小：4 个 ULONG（16 字节）
+						(VOID *)g_usart1_queue_mem, // 队列存储区首地址（ULONG 数组天然 4 字节对齐）
+						 sizeof(g_usart1_queue_mem)); // 队列存储区总字节数（128 字节）
 
 	   tx_event_flags_create(&key_event, "key_event");
 	   
@@ -153,15 +161,6 @@ void tx_application_define(void *first_unused_memory)
                        1,//TX_NO_TIME_SLICE,            /* 不开启时间片 */
                        TX_AUTO_START);              /* 创建后立即启动 */
 
-	    /* 创建一个 20ms 周期的软件定时器 */
-//		tx_timer_create(&beep_timer,				   /* 定时器控制块 */
-//						"20msTimer",			   /* 名字 */
-//						my_timer_callback,		   /* 回调函数 */
-//						0,						   /* 回调参数 */
-//						2, 					   /* initial_ticks：首次延迟 20 ticks */
-//						2, 					   /* reschedule_ticks：周期 20 ticks */
-//						TX_AUTO_ACTIVATE);		   /* 自动启动 */
-	
 
 }
 
@@ -173,11 +172,14 @@ void tx_application_define(void *first_unused_memory)
  */
  static void decoder_thread_entry(ULONG thread_input)
 {
+   UartRxFrame_t frame;
+    uint8_t calc_bcc;
+    uint8_t recv_bcc;
    (void)thread_input;  /* 消除未使用的参数警告 */
   
 	while(1)
     {
-
+       #if 0
        // 阻塞等待 ISR 投递
       if(tx_semaphore_get(&wifi_semaphore, TX_WAIT_FOREVER) == TX_SUCCESS)
       {
@@ -185,6 +187,26 @@ void tx_application_define(void *first_unused_memory)
 		  decoder_handler() ;
 		    
        }
+	  #else 
+		 /* 阻塞等待串口帧，不占用 CPU */
+		if (tx_queue_receive(&g_usart1_rx_queue, &frame, TX_WAIT_FOREVER) == TX_SUCCESS)
+		{
+			/* 保持与你原代码完全一致的校验范围（前 len 个字节异或，第 len 个字节为 BCC） */
+			calc_bcc = bcc_check(frame.data, frame.len);
+			recv_bcc = frame.data[frame.len];
+
+			if (calc_bcc == recv_bcc)
+			{
+				if (frame.is_copy_cmd == 0) {
+					usart1_protocol_state_machine(frame.data);
+				} 
+				else {
+					parse_recieve_copy_data(frame.data);
+				}
+			}
+		}
+
+	  #endif 
 	  
 	}
       
@@ -310,7 +332,7 @@ void tx_application_define(void *first_unused_memory)
                gpro_t.g_water_pump_flag = true;//turn on water pump
                beep_key_click();
 		  }
-		  if(gpro_t.g_water_pump_flag == 1){
+		  if(gpro_t.g_water_pump_flag == true){
 
              WATER_PUMP_CTRL_ON() ;               
 		  }
@@ -320,7 +342,7 @@ void tx_application_define(void *first_unused_memory)
 
 	     water_cnt =0;
 	     
-	     gpro_t.g_water_pump_flag = 0;
+	     gpro_t.g_water_pump_flag = false;
 	     WATER_PUMP_CTRL_OFF() ;
 
 
@@ -402,7 +424,10 @@ void tx_application_define(void *first_unused_memory)
 
 		   switch_flag = switch_flag ^ 0x01;
 		   if(switch_flag ==1){
-              ambient_led_off();
+             ambient_led_off();
+
+	         WATER_PUMP_CTRL_OFF();
+	         
 		   }
 		   else 
 		   	  ambient_led_on();
@@ -432,7 +457,7 @@ void tx_application_define(void *first_unused_memory)
 void wifi_semaphore_xtask(void)
 {
 
-  tx_semaphore_put(&wifi_semaphore);
+  //tx_semaphore_put(&wifi_semaphore);
     // 投递到队列
    // tx_queue_send(&uart1_rx_queue, &data, TX_NO_WAIT);
 

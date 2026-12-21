@@ -10,6 +10,7 @@
 
 
 
+
 #include "ys32t031.h"
 #include "main.h"
 
@@ -43,6 +44,8 @@
 #include "bsp_plasma.h"
 #include "bsp_angle_sensor.h"
 #include "bsp_tec.h"
+#include "bsp_cycle_time.h"
+#include "bsp_version.h"
 
 
 //#include "bsp_gxht40.h"
@@ -114,14 +117,7 @@ typedef struct _main_ref{
 	//volatile uint8_t time_200ms_f;
 	volatile uint8_t time_100ms_fast_led_f;
 
-
-
-	volatile uint8_t  time_base_1s_counter;
-
-
-	volatile uint8_t gTimer_one_minute;
-
-	volatile uint8_t gTime_link_net_counter;
+    volatile uint8_t gTime_link_net_counter;
 	volatile uint8_t gTimer_one_minute_counter;
 	volatile uint8_t gTimer_led_blink_counter;
 

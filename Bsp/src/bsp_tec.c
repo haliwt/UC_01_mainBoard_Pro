@@ -21,6 +21,7 @@ void TEC_Temperature_Control(void)
     if (gpro_t.temperature >= 40) {
         if (s_tec_state != TEC_STATE_OFF) {
             TEC_CTRL_OFF();
+			gpro_t.tec_control_flag = false;
             s_tec_state = TEC_STATE_OFF;
             // printf("温度过高 (>= 40℃)，关闭 TEC\n"); // 调试信息（可选）
         }
@@ -28,7 +29,9 @@ void TEC_Temperature_Control(void)
     // 2. 温度下降到 37 度或以下，再次打开 TEC
     else if (gpro_t.temperature <= 37) {
         if (s_tec_state != TEC_STATE_ON) {
-            TEC_CTRL_ON();
+			if(gpro_t.tec_control_flag == true && gpro_t.){
+             TEC_CTRL_ON();
+			}
             s_tec_state = TEC_STATE_ON;
             // printf("温度恢复 (<= 37℃)，打开 TEC\n"); // 调试信息（可选）
         }

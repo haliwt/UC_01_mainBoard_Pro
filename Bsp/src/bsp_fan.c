@@ -107,23 +107,23 @@ void fan_speed_adjust_handler(uint8_t fan_value)
  * @param  None
  * @retval None
  */
-uint8_t fan_adn_error_counter;
+uint8_t fan_adc_error_counter;
 
 void fan_adc_detected_value(void)
 { 
 
-    if(gpro_t.g_water_pump_flag == true || works_interval_f == true) return ;
+    if(gpro_t.g_water_pump_flag == true || cycle_timer_t.wr_rest_ten_minutes_flag  == true) return ;
 	
 	      gpro_t.fan_adc_value =adc_fan_mv_value();
 		   
 		   if(gpro_t.fan_adc_value > FAN_ADC_THRESHOLD && gpro_t.fan_warning_f==0){
 		   	
-		        fan_adn_error_counter =0;
+		        fan_adc_error_counter =0;
 	       }
 		   else if(gpro_t.fan_adc_value < FAN_ADC_THRESHOLD && gpro_t.fan_warning_f==0){
-		      fan_adn_error_counter ++;
-	           if(fan_adn_error_counter > 5){
-				  //fan_adn_error_counter=0;
+		      fan_adc_error_counter ++;
+	           if(fan_adc_error_counter > 5){
+				  //fan_adc_error_counter=0;
 				  if(gpro_t.fan_warning_f==0){
                       beep_fan_default_sound(); 
 				  }
@@ -132,16 +132,16 @@ void fan_adc_detected_value(void)
 			      TEC_CTRL_OFF();
 				  if(gpro_t.g_out_display_flag==1){
 			           SendData_Set_Command(0x09,0X01);//风扇报警
-					   //tx_thread_sleep(2);//10ms *2 = 20ms.
+					   tx_thread_sleep(2);//10ms *2 = 20ms.
 			       }
 			   }
 
 	      }
-		  else if(gpro_t.fan_warning_f == 1){
+		  else if(gpro_t.fan_warning_f == true){
 
-		       TEC_CTRL_OFF();
+		        TEC_CTRL_OFF();
 		        beep_fan_default_sound();
-		       if(gpro_t.g_out_display_flag==1){
+		       if(gpro_t.g_out_display_flag== true){
 			     SendData_Set_Command(0x09,0X01);//风扇报警
 			      tx_thread_sleep(2);//10ms *2 = 20ms.
 			  }
@@ -156,10 +156,11 @@ void fan_warning_sound_handler(void)
 {
 	if(gpro_t.fan_warning_f ==1){
          TEC_CTRL_OFF();
+		  gpro_t.tec_control_flag = false;
         // beep_fan_default_sound(); 
 	     if(gpro_t.g_out_display_flag==1){
 			SendData_Set_Command(0x09,0X01);//风扇报警
-			tx_thread_sleep(1);//10ms *2 = 20ms.
+			tx_thread_sleep(2);//10ms *2 = 20ms.
 			}
 		 
 	   }

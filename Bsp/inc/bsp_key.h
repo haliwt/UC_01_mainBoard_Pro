@@ -51,5 +51,10 @@ void key_water_long_handler(void);
 
 void detected_angle_handler(void);
 
+void rx_power_on_init_handler(void);
+
+void rx_power_off_init_handler(void);
+
+
 #endif 
 

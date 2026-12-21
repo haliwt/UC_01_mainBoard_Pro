@@ -6,7 +6,13 @@
 
 #define  ADC_ENABLE    0
 
+#if OLDER_PCB
+#define  FAN_ADC_THRESHOLD     70
+
+#else 
 #define  FAN_ADC_THRESHOLD     500
+
+#endif 
 
 
 extern uint16_t ADC_ConvertedValues[ADC_CH_COUNT];

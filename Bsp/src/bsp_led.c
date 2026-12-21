@@ -162,8 +162,9 @@ void ambient_led_on(void)
 void ambient_led_off(void)
 {
    
-   #if OLDER_PCB
-	 LED_HUMIDITY_OFF_HIGH();
+   #if OLDER_PCB 
+
+     LED_HUMIDITY_OFF_HIGH();
 	 LED_HUMIDITY_OFF_MIDDLE();
 	 LED_HUMIDIY_OFF_LOW();
 

@@ -10,13 +10,13 @@
 
 #include "bsp.h"
 
-#define  DEBUG_HOURS_ENABLE  0
+
 
 
 power_state gon_t;
 
 
-bool  works_interval_f;
+
 
 uint8_t  soft_version ;
 
@@ -111,16 +111,25 @@ static void power_on_initial(void)
       gpro_t.g_fan_speed =3;
       gpro_t.g_plasma_flag = true;
 	  gpro_t.g_ai_flag = true;
-      //two hours ref
-	  gpro_t.time_base_1s_counter=0;
-	  gpro_t.gTimer_one_minute=0;
-	  works_interval_f=0;
+	  gpro_t.tec_control_flag = true;//2026-12-17
+  
 	  //error 
 	  gpro_t.fan_warning_f=0;
 	  //wifi 
 	  gpro_t.g_is_net_flag=0;
+      //work two hours timer ref
+      cycle_timer_t.timer_one_second_counter =0;
+	  cycle_timer_t.wr_rest_ten_minutes_flag = false; 
+	  
+	  #if DEBUG_FLAG
+	    cycle_timer_t.work_duration_min = DEBUG_WORKS_TIME;  
+
+	  #else 
+	    cycle_timer_t.work_duration_min = 120;	
+	  #endif 
+	  cycle_timer_t.timer_one_second_counter=0;
+	 
   
-      gon_t.on_step =0;
 	  PLASMA_CTRL_ON();
 	
 	  fan_adjust_high_speed();   // 切换到高速档
@@ -239,7 +248,11 @@ uint8_t counter_test,adc_counter;
 
 static void handler_read_gxht40ad(void)
 {
-    if(gpro_t.g_water_pump_flag == 0){
+
+     if(gpro_t.g_water_pump_flag == true) return;
+
+
+	if(gpro_t.g_water_pump_flag == 0){
     // gxht4_rec = GXHT40_Read_TempHumi(&gpro_t.temperature, &gpro_t.humidity);
      gxht4_rec  =  AHT30_Read_TempAndHumidity(&gpro_t.temperature, &gpro_t.humidity);
 	if(gxht4_rec==0){
@@ -274,6 +287,9 @@ static void handler_AI_module_action(void)
 static void handler_read_6_channels_adc_value(void)
 {
   adc_counter++;
+  
+  if(gpro_t.g_water_pump_flag == true) return;
+  
   if(gpro_t.g_water_pump_flag == false){
 	  water_pwm_on();
 
@@ -300,8 +316,11 @@ static void handler_fan_adc_detected(void)
 
 	 fan_sound_counter ++ ;
 
+
+
 	 if(gpro_t.fan_warning_f==true &&  fan_sound_counter > 4){
 	 	 fan_sound_counter =0;
+		  gpro_t.tec_control_flag = 0;
 		  TEC_CTRL_OFF();
           beep_fan_default_sound(); 
 		  return ;
@@ -311,7 +330,7 @@ static void handler_fan_adc_detected(void)
 	if(gl_ref.adc_fan_channel_flag == 1){
         gl_ref.adc_fan_channel_flag = 0;
 
-	  if(works_interval_f == 1 || gpro_t.g_water_pump_flag == true)  return ;
+	  if(cycle_timer_t.wr_rest_ten_minutes_flag  == true || gpro_t.g_water_pump_flag == true)  return ;
 
 	    fan_adc_detected_value();
      }
@@ -336,7 +355,10 @@ static void handler_detected_anagle(void)
 **/
 static void handler_tec_adc_value(void)
 {
-   if(gl_ref.adc_6_channels_done_flag ==1 && gpro_t.g_water_pump_flag == 0){
+
+   if(gpro_t.g_water_pump_flag == true)  return;
+   
+   if(gl_ref.adc_6_channels_done_flag ==1){
    	   
 	   gpro_t.ntc_adc_value =adc_ntc_mv_value();
        Get_Ntc_Resistance_Temperature_Handler(gpro_t.ntc_adc_value);
@@ -356,20 +378,23 @@ static void handler_tec_adc_value(void)
 void ntc_temperature_compare_handler(void)
 {
 
-  if(works_interval_f == 1) return ;
+  if(cycle_timer_t.wr_rest_ten_minutes_flag  == true) return ;
    
    if(gpro_t.ntc_temperature_value > 90 || gpro_t.water_pos_warning_flag ==1 ||  gpro_t.fan_warning_f ==1){
  
          TEC_CTRL_OFF();
+		  gpro_t.tec_control_flag = false;
 		 if(gpro_t.ntc_temperature_value > 90){
 
-            beep_high_temperature_sound();
+           // beep_high_temperature_sound();
 		 }
 
    }
-   else if(works_interval_f == 0 && gpro_t.water_pos_warning_flag ==0 &&  gpro_t.fan_warning_f ==0){
+   else if(gpro_t.water_pos_warning_flag == false &&  gpro_t.fan_warning_f ==0){
 
-        TEC_CTRL_ON();
+        if(gpro_t.tec_control_flag == true)TEC_CTRL_ON();
+		else TEC_CTRL_OFF();
+		 
 	}
 
 }
@@ -399,15 +424,16 @@ static void power_off_handler(void)
 		    gpro_t.fan_warning_f =0;
 			gpro_t.water_pos_warning_flag =0;
 			
+			
 			power_off_led_handler();
 		
 			power_off_ctrl_handler();
-	        gpro_t.gTimer_one_minute_counter =0;
-			gpro_t.time_base_1s_counter=0;
-			gpro_t.gTimer_one_minute=0;
-			works_interval_f=0;
-			gpro_t.g_water_pump_flag = 0; //关闭的.water _pump 
-            fan_adn_error_counter =0;
+	      
+		
+	
+			cycle_timer_t.wr_rest_ten_minutes_flag =0;
+			gpro_t.g_water_pump_flag = false; //关闭的.water _pump 
+            fan_adc_error_counter =0;
 			gpro_t.g_fan_speed =3;
 			
 	        gon_t.off_step = 1;
@@ -523,72 +549,39 @@ static void power_off_handler(void)
   *
 **/
 
-uint8_t fan_run_one_minute_flag ;
+
 
 static void works_two_hours_times_handler(void)
 {
   
-	 switch(works_interval_f){
+	 switch(cycle_timer_t.wr_rest_ten_minutes_flag ){
 
 	  case 0:
 	 
-		#if  DEBUG_HOURS_ENABLE 
-			if(gpro_t.gTimer_one_minute >4 && works_interval_f==0){
-		#else 
-			if(gpro_t.gTimer_one_minute > 119 && works_interval_f==0){
+	      mainbaord_hardware_active();
+
+	 break;
+
+	  case 1: //have a rest ten mintues.
+
+	  	#if DEBUG_FLAG
+			   if(cycle_timer_t.rest_duration_min < 2 || cycle_timer_t.rest_duration_min==2){
+
+			      fan_stop();
+
+			   	}
+
+		#else
+			  if(cycle_timer_t.rest_duration_min < 9 || cycle_timer_t.rest_duration_min == 9){
+			  	   fan_stop();
+
+			  	}
 
 		#endif 
-
-			gpro_t.gTimer_one_minute = 0;
-		    gpro_t.time_base_1s_counter=0;
-			works_interval_f=true;
-			fan_run_one_minute_flag =1;
-			gpro_t.gTimer_one_minute_counter =0;
-
-			
-			PLASMA_CTRL_OFF();
-			TEC_CTRL_OFF();
-			
-			
-		#if DEBUG_HOURS_ENABLE
-			//printf("works_interval_f = %d \n\r",works_interval_f);
-		#endif 
-		}
-
-	  break;
-
-	  case 1:
-
-        if(fan_run_one_minute_flag==1 && gpro_t.gTimer_one_minute_counter > 60){
-		    fan_run_one_minute_flag ++;
-			gpro_t.gTimer_one_minute=0;
-            fan_stop();
-        }
-			
-        #if DEBUG_HOURS_ENABLE 
-		   if(works_interval_f==1 && gpro_t.gTimer_one_minute >3){
-		#else 
-		  if(works_interval_f==true && gpro_t.gTimer_one_minute >10){
-
-		#endif 
-				gpro_t.gTimer_one_minute = 0;  
-				works_interval_f =0;
-		        gpro_t.time_base_1s_counter=0;
-				
-			
-				ntc_temperature_compare_handler();
-				
-				mainbaord_hardware_active();
-				
-		#if DEBUG_ENABLE 
-			//printf("works_interval_f = %d \n\r",works_interval_f);
-		#endif 
-
-		  }
-		  
-	
-
-	  break;
+             
+            PLASMA_CTRL_OFF();
+			TEC_CTRL_OFF();   
+		break;
 	 }
 
 }
@@ -669,6 +662,9 @@ void power_off_ref_init_handler(void)
 **/
 static void mainbaord_hardware_active(void)
 {
+
+   if(cycle_timer_t.wr_rest_ten_minutes_flag == true) true;
+
    if(gpro_t.g_ai_flag == true){
 
        ai_model_handler();
@@ -678,10 +674,9 @@ static void mainbaord_hardware_active(void)
 
        plasma_set_status(gpro_t.g_plasma_flag); // 1-开启，0-关闭     
        fan_speed_adjust_handler(gpro_t.g_fan_speed);
-	    if(gpro_t.g_water_pump_flag == true){
-	        WATER_PUMP_CTRL_ON() ;
+       if(gpro_t.tec_control_flag == true)TEC_CTRL_ON();
+	   else TEC_CTRL_OFF();
 
- 	    }
    }
 
 

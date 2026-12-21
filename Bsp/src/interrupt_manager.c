@@ -26,27 +26,24 @@ void tim6_10ms_tick_handler(void)
 			cnt1000 = 0;
 			
 
-			
-
-	        gpro_t.gTime_link_net_counter++;
+			gpro_t.gTime_link_net_counter++;
 			gpro_t.gTimer_one_minute_counter++;
 			gpro_t.gTimer_led_blink_counter ++ ;
+			WorkRestTimer_Tick();
 
-			gpro_t.time_base_1s_counter++;
-            if(gpro_t.time_base_1s_counter > 59){//1s *60 =60s 
-				gpro_t.time_base_1s_counter = 0;
-                gpro_t.gTimer_one_minute++;
+	
+          
 			
-				
-				
-
-            }
+             
+			    
+			
+			}
 
 		} 
 
-	}
-
 }
+
+
 
 
 

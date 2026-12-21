@@ -36,6 +36,8 @@
 #define COOLER_CTL_GPIO_Port 				GPIOB
 #define LL_COOLER_CTL_Pin 					LL_GPIO_PIN_11
 
+//#define COOLER_CTL_GPIO_Port GPIOB
+//#define LL_COOLER_CTL_Pin LL_GPIO_PIN_11
 
 #else 
 
@@ -109,16 +111,6 @@
 //MAINBOARD CTL
 #define PLASMA_GPIO_Port GPIOB
 #define LL_PLASMA_Pin LL_GPIO_PIN_0
-
-
-
-
-
-
-//#define COOLER_CTL_GPIO_Port GPIOB
-//#define LL_COOLER_CTL_Pin LL_GPIO_PIN_11
-
-
 
 //ANGLE SENSOR INPUT GPIO 
 #define ANGLE_SENSOR_GPIO_Port GPIOF

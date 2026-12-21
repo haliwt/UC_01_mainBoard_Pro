@@ -19,13 +19,14 @@ extern "C" {
 #include "main.h"
 #include "stdbool.h"
 
-//fan
 
 
-//time couter 
+#define DEBUG_FLAG 0
+
+#define DEBUG_WORKS_TIME     4
 
 
-extern bool  works_interval_f;
+extern bool  cycle_timer_t.wr_rest_ten_minutes_flag ;
 
 extern uint8_t  soft_version ;
 
