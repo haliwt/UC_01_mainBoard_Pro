@@ -93,6 +93,7 @@ typedef struct _main_ref{
 	bool fan_warning_f;
 	volatile bool dma_dong_flag ;
 	bool tec_control_flag;
+	bool environment_high_temperature_flag;
 	bool g_water_pump_flag;
 	bool g_out_display_flag;
 

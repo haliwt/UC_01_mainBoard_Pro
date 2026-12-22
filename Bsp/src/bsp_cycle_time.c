@@ -1,5 +1,6 @@
 #include "bsp.h"
 
+Cycle_Timer_T cycle_timer_t;
 
 
 #if 0
@@ -190,19 +191,23 @@ void  CycleTimer_GetRemainingMs(Cycle_Timer_T *timer)
 
 	if(timer->wr_rest_ten_minutes_flag == false){
 
-	    if(fan_target_flag == true && g_care_status.dry_func_en == true){
+	    if(fan_target_flag == true && gpro_t.tec_control_flag == true){
 			fan_target_flag= false;
-			DRY_ON();
-            fan_ptc_gear_fun(g_care_status.dry_gear);
+			
+		    fan_speed_adjust_handler(gpro_t.fan_adc_value);
+			if(gpro_t.g_plasma_flag == true)PLASMA_CTRL_ON();
+	        if(gpro_t.environment_high_temperature_flag == false && gpro_t.tec_control_flag == true)TEC_CTRL_ON() ;
+            
 		}
     }
     else if(timer->wr_rest_ten_minutes_flag == true ){
-	     DRY_OFF();
+	     TEC_CTRL_OFF();
+		 PLASMA_CTRL_OFF();
+		
 
 	   if(timer->rest_duration_min ==9 || timer->rest_duration_min< 9){
 
-            fan_ptc_stop();
-			
+             fan_stop();
 			fan_target_flag = true;
 	   }
 

@@ -14,8 +14,8 @@
 
 /*接收数据中断（RXNE - Receive Data Register Not Empty*/
 
-static uint32_t HCLK,PCLK;
-#define  Freq_M    (1000000U) 
+//static uint32_t HCLK,PCLK;
+//#define  Freq_M    (1000000U) 
 
 
 /**

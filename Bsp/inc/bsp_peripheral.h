@@ -19,6 +19,7 @@ void Fan_Current_Det(void);
 void poower_on_init_handler(void);
 void power_off_ctrl_handler(void);
 
+void power_on_ctrl_init_handler(void);
 
 
 #endif 

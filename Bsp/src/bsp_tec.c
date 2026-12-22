@@ -17,11 +17,11 @@ static TecState_t s_tec_state = TEC_STATE_OFF;
  */
 void TEC_Temperature_Control(void) 
 {
-    // 1. 温度大于等于 40 度，关闭 TEC
+    // 1. 环境温度大于等于 40 度，关闭 TEC
     if (gpro_t.temperature >= 40) {
         if (s_tec_state != TEC_STATE_OFF) {
             TEC_CTRL_OFF();
-			gpro_t.tec_control_flag = false;
+			gpro_t.environment_high_temperature_flag = true;
             s_tec_state = TEC_STATE_OFF;
             // printf("温度过高 (>= 40℃)，关闭 TEC\n"); // 调试信息（可选）
         }
@@ -29,7 +29,8 @@ void TEC_Temperature_Control(void)
     // 2. 温度下降到 37 度或以下，再次打开 TEC
     else if (gpro_t.temperature <= 37) {
         if (s_tec_state != TEC_STATE_ON) {
-			if(gpro_t.tec_control_flag == true && gpro_t.){
+			gpro_t.environment_high_temperature_flag = false;
+			if(gpro_t.tec_control_flag == true){
              TEC_CTRL_ON();
 			}
             s_tec_state = TEC_STATE_ON;

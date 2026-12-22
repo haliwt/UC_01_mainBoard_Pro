@@ -198,15 +198,14 @@ void ai_model_handler(void)
 			
 			fan_adjust_high_speed();
 			PLASMA_CTRL_ON();
-	        if(gpro_t.water_pos_warning_flag == false)TEC_CTRL_ON() ;
+	        if(gpro_t.environment_high_temperature_flag == false)TEC_CTRL_ON() ;
 	  }
 	  
    }
 
-   if(gpro_t.g_water_pump_flag == false){
-	    WATER_PUMP_CTRL_OFF() ;
+    WATER_PUMP_CTRL_OFF() ;
 
- 	}
+ 	
   
 }
 
@@ -250,7 +249,7 @@ void rx_power_off_init_handler(void)
 	 
 	  if(gpro_t.g_power_flag ==true){
 	 
-       
+         beep_key_click();
 	    // 最新状态为 false，说明刚刚执行了“关机”翻转
         SendWifiData_Answer_Cmd(0x01,0);
 	    tx_thread_sleep(2);//10ms *2 = 20ms.

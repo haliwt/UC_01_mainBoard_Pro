@@ -21,7 +21,7 @@
 
 #define STACK_SIZE_KEY          256//
 #define STACK_SIZE_DECODER  	512//512//256
-#define STACK_SIZE_UI     		1152//1536//1024//256
+#define STACK_SIZE_UI     		1024//1536//1024//256
 #define STACK_SIZE_EVENT  		512
 //#define  TX_TIMER_THREAD_STACK_SIZE   128
 
@@ -29,14 +29,20 @@ static TX_THREAD s_decoder_thread;
 static TX_THREAD s_key_thread;
 static TX_THREAD s_ui_thread; //thread_ui
 static TX_THREAD s_key_event_thread; //s-> static 
-/* 定义信号量 */
-//TX_SEMAPHORE wifi_semaphore;
+
 
 TX_EVENT_FLAGS_GROUP key_event;
 
 //TX_TIMER buzzer_timer; // 定时器控制块，仅占用几十字节内存
+#if 1
+/* 定义信号量 */
+TX_SEMAPHORE wifi_semaphore;
+#else
+
+
 TX_QUEUE g_usart1_rx_queue;
 static ULONG g_usart1_queue_mem[QUEUE_DEPTH * TX_4_ULONG];
+#endif 
 
 
 
@@ -102,12 +108,15 @@ void tx_application_define(void *first_unused_memory)
 
 
     /* 创建信号量 */
-       //tx_semaphore_create(&wifi_semaphore, "WifiSemaphore", 0);
+	#if 1
+       tx_semaphore_create(&wifi_semaphore, "WifiSemaphore", 0);
+	#else
         tx_queue_create(&g_usart1_rx_queue, 		 // 队列控制块指针
 						"USART1 RX Queue",		   // 队列名称（调试可见）
 						TX_4_ULONG,				   // 单条消息大小：4 个 ULONG（16 字节）
 						(VOID *)g_usart1_queue_mem, // 队列存储区首地址（ULONG 数组天然 4 字节对齐）
 						 sizeof(g_usart1_queue_mem)); // 队列存储区总字节数（128 字节）
+	#endif
 
 	   tx_event_flags_create(&key_event, "key_event");
 	   
@@ -179,7 +188,7 @@ void tx_application_define(void *first_unused_memory)
   
 	while(1)
     {
-       #if 0
+       #if 1
        // 阻塞等待 ISR 投递
       if(tx_semaphore_get(&wifi_semaphore, TX_WAIT_FOREVER) == TX_SUCCESS)
       {
@@ -457,7 +466,7 @@ void tx_application_define(void *first_unused_memory)
 void wifi_semaphore_xtask(void)
 {
 
-  //tx_semaphore_put(&wifi_semaphore);
+    tx_semaphore_put(&wifi_semaphore);
     // 投递到队列
    // tx_queue_send(&uart1_rx_queue, &data, TX_NO_WAIT);
 

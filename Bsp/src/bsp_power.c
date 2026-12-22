@@ -131,7 +131,7 @@ static void power_on_initial(void)
 	 
   
 	  PLASMA_CTRL_ON();
-	
+	  TEC_CTRL_ON();
 	  fan_adjust_high_speed();   // 切换到高速档
 
   
@@ -554,35 +554,7 @@ static void power_off_handler(void)
 static void works_two_hours_times_handler(void)
 {
   
-	 switch(cycle_timer_t.wr_rest_ten_minutes_flag ){
-
-	  case 0:
-	 
-	      mainbaord_hardware_active();
-
-	 break;
-
-	  case 1: //have a rest ten mintues.
-
-	  	#if DEBUG_FLAG
-			   if(cycle_timer_t.rest_duration_min < 2 || cycle_timer_t.rest_duration_min==2){
-
-			      fan_stop();
-
-			   	}
-
-		#else
-			  if(cycle_timer_t.rest_duration_min < 9 || cycle_timer_t.rest_duration_min == 9){
-			  	   fan_stop();
-
-			  	}
-
-		#endif 
-             
-            PLASMA_CTRL_OFF();
-			TEC_CTRL_OFF();   
-		break;
-	 }
+	CycleTimer_GetRemainingMs(&cycle_timer_t);
 
 }
 /**

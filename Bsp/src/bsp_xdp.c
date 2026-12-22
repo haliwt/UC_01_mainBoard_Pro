@@ -32,7 +32,7 @@ static Usart1RxCallback usart1_rx_cb = NULL;  //定义一个全局静态函数�
 
 
 //static void usart1_isr_callback_handler(uint8_t data);
-static void parse_recieve_copy_data(uint8_t *pddata);
+//static void parse_recieve_copy_data(uint8_t *pddata);
 
 
 uint8_t rx_inputBuf[12];
@@ -109,7 +109,7 @@ uint8_t parse_exit_flag,parse_decoder_flag;
 	*Return Ref:NO
 	*
 *******************************************************************************/
-#if 0
+#if 1
 void usart1_isr_callback_handler(uint8_t data)
 {
    
@@ -181,10 +181,12 @@ void usart1_isr_callback_handler(uint8_t data)
 
 }
 #else 
+UartRxFrame_t rx_frame;
+
 void usart1_isr_callback_handler(uint8_t data)
 {
     static uint8_t rx_state = 0;
-    static UartRxFrame_t rx_frame;
+   // static UartRxFrame_t rx_frame;
 
     switch (rx_state)
     {
@@ -255,7 +257,7 @@ void usart1_isr_callback_handler(uint8_t data)
 
 
 
-#if 0
+#if 1
 /********************************************************************************
 	**
 	*Function Name:void usart1_protocol_state_machine(void)
@@ -285,7 +287,7 @@ void usart1_protocol_state_machine(uint8_t *pdata)
         else if(pdata[3] == 0x0){ //close 
 		  gpro_t.g_out_display_flag = true;  
 
-		  rx_power_off_init_handler()	
+		  rx_power_off_init_handler()	;
              
 		}
       
@@ -319,7 +321,7 @@ void usart1_protocol_state_machine(uint8_t *pdata)
 			 beep_key_click();
 			 gpro_t.g_plasma_flag = 1;//plasma_open_f = 1;
 			 
-			 if(cycle_timer_t.wr_rest_ten_minutes_flag == false && gpro_t.fan_warning_f == false){{
+			 if(cycle_timer_t.wr_rest_ten_minutes_flag == false && gpro_t.fan_warning_f == false){
 				PLASMA_CTRL_ON(); 
    
 			 }
@@ -565,9 +567,10 @@ void usart1_protocol_state_machine(uint8_t *pdata)
 	}
 
 }
+ 
 #endif 
 
-#if 0
+#if 1
 /**********************************************************************
 	*
 	*Function Name:static void parse_recieve_copy_data_handler(void)
@@ -618,7 +621,7 @@ void parse_recieve_copy_data(uint8_t *pddata)
   * @param
   * @retrval 
 **/
-#if 0
+#if 1
 void decoder_handler(void)
 {
    // gpro_t.decoder_success_flag=0;
@@ -628,6 +631,8 @@ void decoder_handler(void)
     }
 }
 #endif 
+
+#if 0
 /****************************************************************************
 	**
 	*Function Name: 查表法解析数据
@@ -938,5 +943,5 @@ void parse_recieve_copy_data(uint8_t *pddata)
     }
 }
 
-
+#endif 
 

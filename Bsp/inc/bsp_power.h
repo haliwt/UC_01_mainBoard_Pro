@@ -26,7 +26,7 @@ extern "C" {
 #define DEBUG_WORKS_TIME     4
 
 
-extern bool  cycle_timer_t.wr_rest_ten_minutes_flag ;
+
 
 extern uint8_t  soft_version ;
 
