@@ -21,7 +21,7 @@ extern "C" {
 
 
 
-#define DEBUG_FLAG 1
+#define DEBUG_FLAG 0
 
 #define DEBUG_WORKS_TIME     4
 

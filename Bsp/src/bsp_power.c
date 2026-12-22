@@ -126,10 +126,12 @@ static void power_on_initial(void)
 	  
 	  
 	  #if DEBUG_FLAG
-	    cycle_timer_t.work_duration_min = DEBUG_WORKS_TIME;  
+	    cycle_timer_t.work_duration_min = DEBUG_WORKS_TIME; 
+	    cycle_timer_t.rest_duration_min = DEBUG_WORKS_TIME;
 
 	  #else 
 	    cycle_timer_t.work_duration_min = 120;	
+	    cycle_timer_t.rest_duration_min = 10;
 	  #endif 
 	  cycle_timer_t.timer_one_second_counter=0;
 	 
@@ -258,9 +260,10 @@ static void handler_read_gxht40ad(void)
      
     gxht4_rec  =  AHT30_Read_TempAndHumidity(&gpro_t.temperature, &gpro_t.humidity);
 	if(gxht4_rec==0){
-     
+      if(gpro_t.g_out_display_flag==1){
 	  sendData_Real_TimeHum(gpro_t.humidity, gpro_t.temperature);
 	  tx_thread_sleep(2);
+      }
 
 	}
 	else{

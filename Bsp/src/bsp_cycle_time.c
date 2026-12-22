@@ -194,7 +194,7 @@ void  CycleTimer_GetRemainingMs(Cycle_Timer_T *timer)
 	    if(fan_target_flag == true && gpro_t.tec_control_flag == true){
 			fan_target_flag= false;
 			
-		    fan_speed_adjust_handler(gpro_t.fan_adc_value);
+		    fan_speed_adjust_handler(gpro_t.g_fan_speed);
 			if(gpro_t.g_plasma_flag == true)PLASMA_CTRL_ON();
 	        if(gpro_t.environment_high_temperature_flag == false && gpro_t.tec_control_flag == true)TEC_CTRL_ON() ;
             

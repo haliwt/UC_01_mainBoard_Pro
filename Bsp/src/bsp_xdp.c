@@ -279,7 +279,7 @@ void usart1_protocol_state_machine(uint8_t *pdata)
    case 0x01: //power turn on or off
 
         if(pdata[3] == 0x01){ //open
-          gpro_t.g_out_display_flag = true;      
+          gpro_t.g_out_display_flag = true; 
 		  rx_power_on_init_handler();    
 		         
 				
