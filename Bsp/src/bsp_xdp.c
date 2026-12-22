@@ -322,6 +322,7 @@ void usart1_protocol_state_machine(uint8_t *pdata)
 			 gpro_t.g_plasma_flag = 1;//plasma_open_f = 1;
 			 
 			 if(cycle_timer_t.wr_rest_ten_minutes_flag == false && gpro_t.fan_warning_f == false){
+			 	LED_PLASMA_ON();
 				PLASMA_CTRL_ON(); 
    
 			 }
@@ -333,6 +334,7 @@ void usart1_protocol_state_machine(uint8_t *pdata)
 			 beep_key_click();
 			
 			 gpro_t.g_plasma_flag = false;
+		     LED_PLASMA_OFF();
 			 PLASMA_CTRL_OFF();
 			 
 
@@ -468,7 +470,8 @@ void usart1_protocol_state_machine(uint8_t *pdata)
 	  
 	    if(pdata[4]==1){
 			beep_key_click();
-		    gpro_t.g_fan_speed = pdata[5];     
+		    gpro_t.g_fan_speed = pdata[5]; 
+		    fan_speed_adjust_handler(gpro_t.g_fan_speed);
 
 		}
 
