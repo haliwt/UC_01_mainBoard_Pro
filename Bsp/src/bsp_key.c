@@ -62,6 +62,8 @@ void key_power_short_handler(void)
 **/
 void detected_angle_handler(void)
 {
+
+   
 	angle_f= ANGLE_SENSOR_VALUE() ;
 	if(angle_f==1){
 		beep_angle_thresdhold_sound();
@@ -198,7 +200,7 @@ void ai_model_handler(void)
 			
 			fan_adjust_high_speed();
 			PLASMA_CTRL_ON();
-	        if(gpro_t.environment_high_temperature_flag == false)TEC_CTRL_ON() ;
+			if(gpro_t.tec_control_flag == true && gpro_t.water_pos_warning_flag ==false && gpro_t.environment_high_temperature_flag == false)TEC_CTRL_ON();
 	  }
 	  
    }

@@ -17,11 +17,13 @@ void power_on_ctrl_init_handler(void)
 	TEC_CTRL_ON() ;
 	WATER_PUMP_CTRL_OFF();
 }
-
-
-
-
-
+/**
+*
+*@brief 
+*@notice
+*@param
+*
+**/
 
 void power_off_ctrl_handler(void)
 {
@@ -47,14 +49,18 @@ void ai_set_status(bool idata)    // 1--开启, 0- 关闭
 	  gpro_t.g_plasma_flag = true;
 	  gpro_t.g_tec_flag = true;
 	  gpro_t.g_fan_speed = 3;
-	  if(cycle_timer_t.wr_rest_ten_minutes_flag  == false && gpro_t.fan_warning_f ==0 && gpro_t.water_pos_warning_flag ==0){
-	     fan_adjust_high_speed(); 	
-	  }
-	  
-	  PLASMA_CTRL_ON();
-	  LED_PLASMA_ON();
+	  if(cycle_timer_t.wr_rest_ten_minutes_flag  == false && (gpro_t.fan_warning_f == false)){
 
-	 }
+		 fan_adjust_high_speed();	
+
+
+		 if(gpro_t.water_pos_warning_flag == false)TEC_CTRL_ON();
+	    
+	     PLASMA_CTRL_ON();
+	     LED_PLASMA_ON();
+		 
+	   }
+     }
 	 else{
        LED_AI_OFF();
 
@@ -85,22 +91,7 @@ void ai_set_status(bool idata)    // 1--开启, 0- 关闭
 **/
 
 
-/**
-*
-*@brief 
-*@notice
-*@param
-*
-**/
 
-
-/**
-*
-*@brief 
-*@notice
-*@param
-*
-**/
 
 
 

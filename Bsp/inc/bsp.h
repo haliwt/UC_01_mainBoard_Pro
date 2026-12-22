@@ -50,7 +50,7 @@
 
 //#include "bsp_gxht40.h"
 #include "bsp_threadx.h"
-#include "bsp_ntc.h"
+#include "bsp_app_ntc.h"
 #include "bsp_aht30.h"
 
 
@@ -88,7 +88,7 @@ typedef struct _main_ref{
 	int16_t temperature;
 	int16_t humidity;
 
-	uint8_t ntc_temperature_value;
+	int16_t ntc_temperature_value;
 
 	bool fan_warning_f;
 	volatile bool dma_dong_flag ;

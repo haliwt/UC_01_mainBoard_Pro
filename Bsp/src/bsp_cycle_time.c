@@ -203,13 +203,22 @@ void  CycleTimer_GetRemainingMs(Cycle_Timer_T *timer)
     else if(timer->wr_rest_ten_minutes_flag == true ){
 	     TEC_CTRL_OFF();
 		 PLASMA_CTRL_OFF();
-		
 
-	   if(timer->rest_duration_min ==9 || timer->rest_duration_min< 9){
+	   #if DEBUG_FLAG
+	   if(timer->rest_duration_min ==2 || timer->rest_duration_min< 2){
+	   
+				  fan_stop();
+				 fan_target_flag = true;
+		}
+       #else
 
-             fan_stop();
-			fan_target_flag = true;
-	   }
+		   if(timer->rest_duration_min ==9 || timer->rest_duration_min< 9){
+
+	             fan_stop();
+				fan_target_flag = true;
+		   }
+
+	   #endif 
 
 	}
 	

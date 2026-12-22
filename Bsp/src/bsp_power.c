@@ -49,6 +49,8 @@ static void handler_read_6_channels_adc_value(void);
 static void handler_wifi_update_data(void);
 static void handler_works_hours(void);
 static void handler_read_gxht40ad(void);
+static void handler_environment_temperature_compare(void);
+
 static void handler_AI_module_action(void);
 static void handler_fan_adc_detected(void);
 static void handler_tec_adc_value(void);
@@ -66,7 +68,8 @@ static Task_Config_t g_tasks[] = {
     {0,            100,        handler_read_6_channels_adc_value},         // 10ms*100=1000ms =1s
     {0,            500,        handler_fan_adc_detected},                  //500 *10ms =5000ms = 5s 
     {0,            260,        handler_tec_adc_value},
-    {0,            30,         handler_detected_anagle}
+    {0,            30,         handler_detected_anagle},
+    {0,			   760,		   handler_environment_temperature_compare}
     
     
 };
@@ -121,6 +124,7 @@ static void power_on_initial(void)
       cycle_timer_t.timer_one_second_counter =0;
 	  cycle_timer_t.wr_rest_ten_minutes_flag = false; 
 	  
+	  
 	  #if DEBUG_FLAG
 	    cycle_timer_t.work_duration_min = DEBUG_WORKS_TIME;  
 
@@ -159,6 +163,13 @@ void power_on_handler(void)
 
         if(gon_t.on_step  < 8){
 		  power_on_initial();
+			gxht4_rec  =  AHT30_Read_TempAndHumidity(&gpro_t.temperature, &gpro_t.humidity);
+			if(gxht4_rec==0){
+
+			sendData_Real_TimeHum(gpro_t.humidity, gpro_t.temperature);
+			tx_thread_sleep(2);
+
+			}
         }
 		else{
 	 // ✨【新增：紧急事件拦截响应】✨
@@ -185,17 +196,7 @@ void power_on_cycle_handler(void)
     for (uint8_t i = 0; i < TASK_COUNT; i++) 
     {
 
-       // 【关键对齐】：将配置表的 ms 转换为当前硬件环境的 Tick 数
-        // 既然 1 Tick = 10ms，那么 Tick数 = ms / 10
-        //uint32_t period_tick = g_tasks[i].period_ms / 10;
-        
-        // 防止配置错误：如果误填了小于 10ms 的周期，强制算作 1 个 Tick
-        
-       // if (period_tick == 0) {
-         //   period_tick = 1; 
-       // }
-
-        // 使用纯 Tick 单位进行无符号减法，完美天然支持死循环绕回（Overflow）
+       // 使用纯 Tick 单位进行无符号减法，完美天然支持死循环绕回（Overflow）
 		if ((current_tick - g_tasks[i].last_tick) >= g_tasks[i].period_ms) 
         {
             // 【工业级进化：防轰炸饱和截断】
@@ -245,37 +246,45 @@ static void handler_works_hours(void)
 
 }
 uint8_t counter_test,adc_counter;
-
+/**
+	*@ brief 
+	*@ param 
+	*@ retrval 
+**/
 static void handler_read_gxht40ad(void)
 {
 
-     if(gpro_t.g_water_pump_flag == true) return;
-
-
-	if(gpro_t.g_water_pump_flag == 0){
-    // gxht4_rec = GXHT40_Read_TempHumi(&gpro_t.temperature, &gpro_t.humidity);
-     gxht4_rec  =  AHT30_Read_TempAndHumidity(&gpro_t.temperature, &gpro_t.humidity);
+    if(gpro_t.g_water_pump_flag == true) return ;
+     
+    gxht4_rec  =  AHT30_Read_TempAndHumidity(&gpro_t.temperature, &gpro_t.humidity);
 	if(gxht4_rec==0){
-      #if 1
-      printf("temp = %d , humidity = %d \r\n",gpro_t.temperature,gpro_t.humidity);
-	  #endif 
+     
 	  sendData_Real_TimeHum(gpro_t.humidity, gpro_t.temperature);
+	  tx_thread_sleep(2);
 
 	}
 	else{
-		#if 1
-	      printf("read temp is error !!!!\r\n");
-		#endif 
+		
 	   counter_test++;
 	}
-
-    }
-	
+}
+/**
+	*@ brief 
+	*@ param 
+	*@ retrval 
+**/
+static void handler_environment_temperature_compare(void)
+{
+    if(cycle_timer_t.wr_rest_ten_minutes_flag == true || gpro_t.g_water_pump_flag == true) return ;
     TEC_Temperature_Control() ; //WT.EDIT 2026-10-31
     
 
 }
-
+/**
+	*@ brief 5s run this fan be detected 
+	*@ param 
+	*@ retrval 
+**/
 static void handler_AI_module_action(void)
 {
    ai_model_handler();
@@ -283,17 +292,31 @@ static void handler_AI_module_action(void)
 }
 
 
-
+/**
+	*@ brief 
+	*@ param 
+	*@ retrval 
+**/
 static void handler_read_6_channels_adc_value(void)
 {
   adc_counter++;
+
+  #if 0
+     gpro_t.water_pos_warning_flag = true;
+     if(gpro_t.water_pos_warning_flag == true && gpro_t.g_out_display_flag==1){
+         	
+			      SendData_Set_Command(0x0C,0X01);//高水位报警
+					    tx_thread_sleep(2);//10ms *2 = 20ms.
+			        
+       
+	 }
+  #else 
   
   if(gpro_t.g_water_pump_flag == true) return;
   
-  if(gpro_t.g_water_pump_flag == false){
+  
 	  water_pwm_on();
 
-	
 	   adc_read_6channels_value();
        Water_System_Process();
       gl_ref.adc_fan_channel_flag = 1;
@@ -301,8 +324,8 @@ static void handler_read_6_channels_adc_value(void)
 	
       water_pwm_off();
 
-  }
   
+  #endif 
 
 }
 /**
@@ -316,13 +339,20 @@ static void handler_fan_adc_detected(void)
 
 	 fan_sound_counter ++ ;
 
+     #if 0
+	  gpro_t.fan_warning_f=true;
 
+     #endif 
 
 	 if(gpro_t.fan_warning_f==true &&  fan_sound_counter > 4){
 	 	 fan_sound_counter =0;
 		  gpro_t.tec_control_flag = 0;
 		  TEC_CTRL_OFF();
           beep_fan_default_sound(); 
+		  if(gpro_t.g_out_display_flag== true){
+			   SendData_Set_Command(0x09,0X01);//风扇报警
+			    tx_thread_sleep(2);//10ms *2 = 20ms.
+		   }
 		  return ;
 	 }
 				 
@@ -360,8 +390,9 @@ static void handler_tec_adc_value(void)
    
    if(gl_ref.adc_6_channels_done_flag ==1){
    	   
-	   gpro_t.ntc_adc_value =adc_ntc_mv_value();
-       Get_Ntc_Resistance_Temperature_Handler(gpro_t.ntc_adc_value);
+	   //gpro_t.ntc_adc_value =adc_ntc_mv_value();
+       //Get_Ntc_Resistance_Temperature_Handler(gpro_t.ntc_adc_value);
+       get_ptc_ntc_temperature_01c(&gpro_t.ntc_temperature_value);
 
 	    ntc_temperature_compare_handler();
 		gl_ref.adc_6_channels_done_flag++;
@@ -378,7 +409,7 @@ static void handler_tec_adc_value(void)
 void ntc_temperature_compare_handler(void)
 {
 
-  if(cycle_timer_t.wr_rest_ten_minutes_flag  == true) return ;
+  if(cycle_timer_t.wr_rest_ten_minutes_flag  == true || gpro_t.g_water_pump_flag == true) return ;
    
    if(gpro_t.ntc_temperature_value > 90 || gpro_t.water_pos_warning_flag ==1 ||  gpro_t.fan_warning_f ==1){
  
@@ -392,7 +423,11 @@ void ntc_temperature_compare_handler(void)
    }
    else if(gpro_t.water_pos_warning_flag == false &&  gpro_t.fan_warning_f ==0){
 
-        if(gpro_t.tec_control_flag == true)TEC_CTRL_ON();
+      
+		if(gpro_t.tec_control_flag == true && gpro_t.environment_high_temperature_flag == false){
+		     TEC_CTRL_ON();
+
+		}
 		else TEC_CTRL_OFF();
 		 
 	}
